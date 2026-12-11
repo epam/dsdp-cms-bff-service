@@ -1,0 +1,111 @@
+server:
+  port: 8080
+  max-http-request-header-size: 32KB
+  servlet:
+    context-path: /
+  tomcat:
+    accept-count: 32
+    connection-timeout: 5s
+    keep-alive-timeout: 20s
+    max-connections: 128
+    max-keep-alive-requests: 100
+
+spring:
+  application:
+    name: bff-oss
+  cache:
+    cache-names: cms-response-cache
+    type: caffeine
+    caffeine:
+      spec: maximumSize=1000,expireAfterWrite=300s
+  threads:
+    virtual:
+      enabled: true
+
+http:
+  client:
+    connect-timeout: 5s
+    connection-pool-size: 128
+    keep-alive-timeout: 20s
+    request-timeout: 10s
+
+# CMS this BFF proxies and caches reads from. Strapi is the concrete backend used in the real
+# deployment, but this app treats it as a plain HTTP/JSON CMS and knows nothing Strapi-specific.
+cms:
+  base-url: http://cms:1337
+
+# Background job that pre-warms Kong's proxy-cache plugin on the public citizen-portal host.
+# Disabled by default; the dev4 GitOps override turns it on with the real endpoint/language list.
+cache-warmup:
+  enabled: false
+  interval-ms: 60500
+  base-url: http://example.com
+  supported-languages:
+    - az
+    - en
+  endpoints:
+    - /cms/api/api/header
+    - /cms/api/api/footer
+    - /cms/api/api/home
+    - /cms/api/api/global-content-setting
+    - /cms/api/api/business-events
+    - /cms/api/api/service-catalog
+    - /cms/api/api/my-data
+    - /cms/api/api/articles?pagination[page]=1&pagination[pageSize]=10&sort[0]=date:desc
+    - /cms/api/api/services?pagination[page]=1&pagination[pageSize]=10
+    - /cms/api/api/categories?pagination[pageSize]=100
+    - /cms/api/api/providers?pagination[page]=1&pagination[pageSize]=7
+
+# JWT auth (ddm-starter-security). Off by default
+# (the todo to re-enable it lives in the deployment's own backlog, not in this prototype).
+platform:
+  security:
+    enabled: false
+    whitelist:
+      - /openapi
+      - /v3/api-docs/**
+      - /swagger-ui/**
+      - /actuator/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      livenessstate:
+        enabled: true
+      readinessstate:
+        enabled: true
+  tracing:
+    sampling:
+      probability: 0.1
+
+logging:
+  config: classpath:log4j2-json-console.xml
+
+springdoc:
+  swagger-ui:
+    path: /openapi
+    disable-swagger-default-url: true
+  filter: true
+
+logbook:
+  filter:
+    enabled: true
+  info-logging:
+    enabled: true
+  strategy: without-body
+  exclude:
+    - /actuator/**
+    - /openapi
+    - /swagger-ui/**
+  obfuscate:
+    headers:
+      - authorization
+      - x-access-token
+      - cookie
+      - baggage

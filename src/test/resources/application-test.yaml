@@ -1,0 +1,6 @@
+cache-warmup:
+  enabled: false
+
+platform:
+  security:
+    enabled: false

@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPathPattern": "/api/header"
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {
+      "data": {
+        "logo": { "text": "Citizen Portal" },
+        "navigation": [
+          { "label": "Services", "url": "/services" },
+          { "label": "Guides", "url": "/guides" }
+        ]
+      }
+    }
+  }
+}

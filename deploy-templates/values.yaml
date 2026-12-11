@@ -1,0 +1,176 @@
+affinity: {}
+
+logLevel: info
+
+automountServiceAccountToken: true
+
+autoscaling:
+  hpa:
+    enabled: false
+    maxReplicas: 3
+    minReplicas: 1
+
+config:
+  http:
+    client:
+      connectTimeout: 5s
+      connectionPoolSize: 128
+      keepAliveTimeout: 20s
+      requestTimeout: 30s
+  server:
+    maxHttpRequestHeaderSize: 32KB
+    tomcat:
+      acceptCount: 32
+      connectionTimeout: 5s
+      keepAliveTimeout: 20s
+      maxConnections: 128
+      maxKeepAliveRequests: 100
+  spring:
+    cache:
+      cacheNames: cms-response-cache
+      caffeine:
+        spec: maximumSize=1000,expireAfterWrite=300s
+      type: caffeine
+    threads:
+      virtual:
+        enabled: true
+  tracing:
+    samplingProbability: 0.1
+
+container:
+  envVars: {}
+  livenessProbe: |
+    httpGet:
+      path: /actuator/health/liveness
+      port: {{ .Values.container.port }}
+      httpHeaders:
+        - name: X-B3-Sampled
+          value: "0"
+    initialDelaySeconds: 30
+    periodSeconds: 15
+    timeoutSeconds: 3
+    failureThreshold: 3
+    successThreshold: 1
+  port: 8080
+  readinessProbe: |
+    httpGet:
+      path: /actuator/health/readiness
+      port: {{ .Values.container.port }}
+      httpHeaders:
+        - name: X-B3-Sampled
+          value: "0"
+    initialDelaySeconds: 20
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+    successThreshold: 1
+  resources:
+    limits: {}
+    requests: {}
+  securityContext:
+    runAsUser: 1001
+  startupProbe: ""
+
+dnsPolicy: ClusterFirst
+
+dnsWildcard: example.com
+
+global:
+  deploymentMode: null
+  deploymentStrategy: Recreate
+  imagePullSecrets: []
+
+image:
+  pullPolicy: IfNotPresent
+  pullSecrets:
+    - regcred
+  repository: cms-bff-service
+  tag: latest
+  digest: ""
+
+ingress:
+  enabled: true
+  ingressClassName: ""
+
+initContainers: ""
+
+lifecycleHooks: {}
+
+nameOverride: ""
+
+fullnameOverride: ""
+
+nodeSelector: {}
+
+podAnnotations: {}
+
+podSecurityContext:
+  fsGroup: 1001
+
+replicas: 1
+
+schedulerName: default-scheduler
+
+networkPolicy:
+  enabled: true
+  ingressFrom:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: kong
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: bp-settings-service
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: support-service
+  extraIngressFrom: []
+
+service:
+  nodePort: ""
+  port: 8080
+  type: ClusterIP
+
+serviceAccount:
+  create: true
+  name: cms-bff-service
+
+serviceMonitor:
+  enabled: false
+  interval: 15s
+  scrapePath: /actuator/prometheus
+
+cms:
+  url: http://cms:1337
+
+# Kong proxy-cache warmup scheduler.
+# Each entry may be a plain path or a URL-encoded path with query parameters.
+# The scheduler appends ?locale=<lang> or &locale=<lang> automatically.
+cacheWarmup:
+  enabled: false
+  intervalMs: 60500
+  baseUrl: http://example.com
+  supportedLanguages:
+    - az
+    - en
+  endpoints:
+    - /cms/api/api/header
+    - /cms/api/api/footer
+    - /cms/api/api/home
+    - /cms/api/api/global-content-setting
+    - /cms/api/api/business-events
+    - /cms/api/api/service-catalog
+    - /cms/api/api/my-data
+    - /cms/api/api/articles?pagination%5Bpage%5D=1&pagination%5BpageSize%5D=10&sort%5B0%5D=date%3Adesc
+    - /cms/api/api/services?pagination%5Bpage%5D=1&pagination%5BpageSize%5D=10
+    - /cms/api/api/categories?pagination%5BpageSize%5D=100
+    - /cms/api/api/providers?pagination%5Bpage%5D=1&pagination%5BpageSize%5D=7
+
+terminationGracePeriodSeconds: 30
+
+tolerations: {}
+
+otelExporter:
+  endpoint: "http://jaeger-collector.opentelemetry-operator:4318/v1/traces"
+
+jaegerTracing:
+  enabled: false

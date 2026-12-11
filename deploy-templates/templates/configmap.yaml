@@ -1,0 +1,83 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "cms-bff-service.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "cms-bff-service.labels" . | nindent 4 }}
+data:
+  application.yaml: |-
+    server:
+      max-http-request-header-size: {{ .Values.config.server.maxHttpRequestHeaderSize }}
+      tomcat:
+        accept-count: {{ .Values.config.server.tomcat.acceptCount }}
+        connection-timeout: {{ .Values.config.server.tomcat.connectionTimeout | quote }}
+        keep-alive-timeout: {{ .Values.config.server.tomcat.keepAliveTimeout | quote }}
+        max-connections: {{ .Values.config.server.tomcat.maxConnections }}
+        max-keep-alive-requests: {{ .Values.config.server.tomcat.maxKeepAliveRequests }}
+    spring:
+      cache:
+        cache-names: {{ .Values.config.spring.cache.cacheNames }}
+        caffeine:
+          spec: {{ .Values.config.spring.cache.caffeine.spec | quote }}
+        type: {{ .Values.config.spring.cache.type }}
+      threads:
+        virtual:
+          enabled: {{ .Values.config.spring.threads.virtual.enabled }}
+
+    http:
+      client:
+        connect-timeout: {{ .Values.config.http.client.connectTimeout | quote }}
+        connection-pool-size: {{ .Values.config.http.client.connectionPoolSize }}
+        keep-alive-timeout: {{ .Values.config.http.client.keepAliveTimeout | quote }}
+        request-timeout: {{ .Values.config.http.client.requestTimeout | quote }}
+
+    {{- if eq .Values.global.deploymentMode "development" }}
+    management:
+      endpoints:
+        web:
+          exposure:
+            include: "*"
+      tracing:
+        sampling:
+          probability: 1.0
+    {{- else }}
+    management:
+      endpoints:
+        web:
+          exposure:
+            include: "health,prometheus"
+      tracing:
+        sampling:
+          probability: {{ .Values.config.tracing.samplingProbability }}
+    {{- end }}
+    {{- if .Values.jaegerTracing.enabled }}
+      opentelemetry:
+        enabled: true
+        tracing:
+          export:
+            otlp:
+              endpoint: {{ .Values.otelExporter.endpoint }}
+    {{- end }}
+
+    cms:
+      base-url: {{ .Values.cms.url }}
+
+    cache-warmup:
+      enabled: {{ .Values.cacheWarmup.enabled }}
+      interval-ms: {{ .Values.cacheWarmup.intervalMs }}
+      base-url: {{ .Values.cacheWarmup.baseUrl }}
+      supported-languages:
+        {{- range .Values.cacheWarmup.supportedLanguages }}
+        - {{ . | quote }}
+        {{- end }}
+      endpoints:
+        {{- range .Values.cacheWarmup.endpoints }}
+        - {{ . | quote }}
+        {{- end }}
+
+    springdoc:
+      api-docs:
+        enabled: {{ eq .Values.global.deploymentMode "development" }}
+      swagger-ui:
+        enabled: {{ eq .Values.global.deploymentMode "development" }}

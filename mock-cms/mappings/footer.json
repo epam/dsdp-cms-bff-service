@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPathPattern": "/api/footer"
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {
+      "data": {
+        "columns": [
+          { "title": "About", "links": [{ "label": "Contact us", "url": "/contact-us" }] }
+        ]
+      }
+    }
+  }
+}
