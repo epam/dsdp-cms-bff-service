@@ -28,7 +28,7 @@ docker compose up --build
 
 ## Architecture
 
-Single-module Spring Boot **4.1.x** application (Java **21**), packaged as a runnable jar
+Single-module Spring Boot **4.1.x** application (Java **25**), packaged as a runnable jar
 (artifact id `bff-oss`). It is a prototype BFF: a thin **caching proxy** in front of a CMS (Strapi in the
 deployment, but the code is CMS-agnostic). It forwards read-only requests over HTTP and relays
 the **raw bytes** back (no DTO mapping, no Jackson usage). Successful responses are cached
